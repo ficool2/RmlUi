@@ -100,6 +100,9 @@ private:
 	// Lines from before the last relayout.
 	LineList previous_lines;
 
+	// Parent clip width the geometry was checked against for text-overflow
+	float generated_overflow_width = -1.f;
+
 	struct TexturedGeometry {
 		Geometry geometry;
 		Texture texture;

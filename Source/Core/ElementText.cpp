@@ -39,6 +39,17 @@ struct TextOverflowResolved {
 	String overflow_text;
 };
 
+static float GetTextOverflowWidth(Element* parent)
+{
+	const Box& box = parent->GetBox();
+	const BoxArea clip_area = parent->GetClipArea();
+
+	float result = parent->GetScrollLeft() + box.GetSize().x;
+	for (int i = (int)clip_area; i < int(BoxArea::Content); i++)
+		result += box.GetEdge((BoxArea)i, BoxEdge::Right);
+	return result;
+}
+
 static TextOverflowResolved ResolveTextOverflow(Element* parent, FontFaceHandle font_face_handle)
 {
 	if (!parent)
@@ -52,17 +63,7 @@ static TextOverflowResolved ResolveTextOverflow(Element* parent, FontFaceHandle 
 	if (text_overflow == Style::TextOverflow::Clip)
 		return {};
 
-	const Box& box = parent->GetBox();
-	const BoxArea clip_area = parent->GetClipArea();
-
-	auto AccumulateRightSideEdgesUpTo = [](const Box& box, BoxArea up_to_area) -> float {
-		float result = 0;
-		for (int i = (int)up_to_area; i < int(BoxArea::Content); i++)
-			result += box.GetEdge((BoxArea)i, BoxEdge::Right);
-		return result;
-	};
-
-	const float overflow_width = parent->GetScrollLeft() + box.GetSize().x + AccumulateRightSideEdgesUpTo(box, clip_area);
+	const float overflow_width = GetTextOverflowWidth(parent);
 
 	constexpr char ellipsis_chars[] = "\xE2\x80\xA6"; // U+2026
 	constexpr char dots_chars[] = "...";
@@ -141,6 +142,9 @@ void ElementText::OnRender()
 		bool same = lines.size() == previous_lines.size();
 		for (size_t i = 0; same && i < lines.size(); i++)
 			same = lines[i].position == previous_lines[i].position && lines[i].text == previous_lines[i].text;
+
+		if (same && generated_overflow_width >= 0.f && GetParentNode() && GetTextOverflowWidth(GetParentNode()) != generated_overflow_width)
+			same = false;
 
 		if (same)
 		{
@@ -568,6 +572,7 @@ void ElementText::GenerateGeometry(RenderManager& render_manager, const FontFace
 	RMLUI_ZoneScopedC(0xD2691E);
 
 	const TextOverflowResolved text_overflow = ResolveTextOverflow(GetParentNode(), font_face_handle);
+	generated_overflow_width = text_overflow.enabled ? text_overflow.overflow_width : -1.f;
 
 	const auto& computed = GetComputedValues();
 	const TextShapingContext text_shaping_context{computed.language(), computed.direction(), computed.font_kerning(), computed.letter_spacing()};
