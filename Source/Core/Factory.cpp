@@ -378,6 +378,18 @@ bool Factory::InstanceElementText(Element* parent, const String& in_text)
 		stream->Write(close_tag.c_str(), close_tag.size());
 		stream->Seek(0, SEEK_SET);
 
+		// Tag the stream so parse errors name the owning document, element and text
+		{
+			ElementDocument* owner_doc = parent->GetOwnerDocument();
+			String source = owner_doc ? owner_doc->GetSourceURL() : String("<no document>");
+			source += " [inner rml of '" + parent->GetAddress() + "': \"";
+			source += text.size() > 160 ? text.substr(0, 160) + "..." : text;
+			source += "\"]";
+			// URL parsing treats ':' as a protocol separator and would log a bogus error
+			std::replace(source.begin(), source.end(), ':', ';');
+			stream->SetSourceURL(URL(source));
+		}
+
 		InstanceElementStream(parent, stream.get());
 	}
 	else
