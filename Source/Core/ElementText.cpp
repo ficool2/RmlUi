@@ -160,6 +160,11 @@ void ElementText::OnRender()
 		previous_lines.clear();
 	}
 
+	// Always check this because parent can resize without our lines being laid out again (e.g. a sibling changed the flex container's  width)
+	if (!geometry_dirty && generated_overflow_width >= 0.f && GetParentNode() &&
+		GetTextOverflowWidth(GetParentNode()) != generated_overflow_width)
+		geometry_dirty = true;
+
 	// If our font effects have potentially changed, update it and force a geometry generation if necessary.
 	if (font_effects_dirty && UpdateFontEffects())
 		geometry_dirty = true;
