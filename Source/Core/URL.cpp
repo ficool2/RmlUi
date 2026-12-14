@@ -162,6 +162,8 @@ bool URL::SetURL(const String& _url)
 			// Split into key and value
 			StringList key_value;
 			StringUtilities::ExpandString(key_value, parameter_list[i], '=');
+			if (key_value.empty())
+				continue;
 
 			key_value[0] = UrlDecode(key_value[0]);
 			if (key_value.size() == 2)
